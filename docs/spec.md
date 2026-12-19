@@ -96,7 +96,7 @@ This tool is a GitHub Action that audits a web project against WCAG success crit
 - If the process started by `start-command` exits before `url` responds, the build fails immediately and shows the last lines of its output. A command that detaches its server and exits (e.g. `docker compose up -d`) is not supported. Start such a server in an earlier step and leave `start-command` empty.
 - The process started by `start-command` is always stopped at the end of the audit, including when the build fails.
 - With `cookies`, the cookies are sent with every request to the host of `url`, including the sitemap, and never to another host.
-- The values passed in `cookies` never appear in the logs or the reports.
+- The values passed in `cookies` never appear in the logs or the reports, including inside HTML extracts and URLs: they are replaced by `***`.
 
 ### Rules checked
 - By default (`wcag-version: 2.1`, `wcag-level: AA`), the audit runs the rules tagged WCAG 2.0 A, 2.0 AA, 2.1 A and 2.1 AA, plus the rules tagged RGAA that are not WCAG requirements (currently `region`, `skip-link` and `table-duplicate-name`), and no others.
