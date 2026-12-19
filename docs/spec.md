@@ -166,25 +166,25 @@ The known edge cases are described in the acceptance criteria. A new one is adde
 - Sustainable design checks: they belong to a sibling project that reuses the same report principle (human-readable summary + JSON for scripts and agents).
 
 ## Later versions
-These decisions are made, but postponed. Each one keeps its decision number and says what version 1 does instead.
+These decisions are made, but postponed. Each one says what version 1 does instead.
 
-- **Results to review (decision 2).** The results that axe cannot decide ("needs review") are listed in a separate section of both reports, outside the number of violations, and never fail the build. In version 1, they are not reported.
-- **RGAA 5 (decision 6).** The report moves to RGAA 5 once axe provides RGAA 5 tags. In version 1, it uses RGAA 4.
-- **Disabling rules (decision 10).** A `disable-rules` input takes one `rule-id: reason` per line, to handle false positives across the whole site. The reason is required: an unknown rule or a missing reason is an invalid input. Both reports list the disabled rules and their reasons. In version 1, no rule can be disabled.
-- **Baseline (decision 11).** Runs are compared over time, and the build fails only on new violations. In version 1, every violation counts; a site that already has violations can start with `fail-on: none`.
-- **Excluding pages (decision 12).** An `exclude-paths` input takes one URL pattern per line (e.g. `/blog/page/*`). It applies to the pages of the sitemap, before `max-pages`, and not to `paths`. Both reports show the number of excluded pages. When every page is excluded, the build fails with a message. In version 1, use `paths` to choose the pages.
-- **Viewport (decision 14).** A `viewport` input (default `1280x720`) sets one screen size per audit, shown in both reports. To cover desktop and mobile, run the action twice. In version 1, the viewport is always 1280x720.
-- **Color scheme (decision 15).** A `color-scheme` input (`light` by default, or `dark`) sets one color scheme per audit, shown in both reports. To cover both, run the action twice. In version 1, the color scheme is always light.
-- **Browser language (decision 18).** A `locale` input (default `en-US`, e.g. `fr-FR`) sets the language announced by the browser, independently of `summary-language`. In version 1, it is always `en-US`.
-- **Page timeout (decision 20).** A `page-timeout` input sets the time allowed for a page to load, in seconds (default `30`). In version 1, it is always 30 seconds.
-- **Second attempt (decision 29).** A page is tried once more after a timeout, a 5xx error, a network failure or a browser crash, but not after a 4xx error such as a 404. Both reports mention a page that succeeded on the second attempt. In version 1, a page is tried once.
-- **Large summaries (decision 37).** When the summary would exceed GitHub's limit of 1 MiB, it lists fewer elements per rule, with "and N more in the JSON report". The totals, the warning, the pages that could not be audited and every rule are kept. In version 1, GitHub does not display a summary that is too large.
-- **axe messages in French (decision 40).** With `summary-language: fr`, the summary uses axe's French locale, and English for any message that is not translated. In version 1, axe messages are always in English.
-- **Results on the pull request (decision 45).** An option, off by default, posts the results as a comment on the pull request. An annotation was ruled out: it is meant to point to a line of code, which the audit does not know. In version 1, the results are shown by the check status and the summary of the run.
+- **Results to review.** The results that axe cannot decide ("needs review") are listed in a separate section of both reports, outside the number of violations, and never fail the build. In version 1, they are not reported.
+- **RGAA 5.** The report moves to RGAA 5 once axe provides RGAA 5 tags. In version 1, it uses RGAA 4.
+- **Disabling rules.** A `disable-rules` input takes one `rule-id: reason` per line, to handle false positives across the whole site. The reason is required: an unknown rule or a missing reason is an invalid input. Both reports list the disabled rules and their reasons. In version 1, no rule can be disabled.
+- **Baseline.** Runs are compared over time, and the build fails only on new violations. In version 1, every violation counts; a site that already has violations can start with `fail-on: none`.
+- **Excluding pages.** An `exclude-paths` input takes one URL pattern per line (e.g. `/blog/page/*`). It applies to the pages of the sitemap, before `max-pages`, and not to `paths`. Both reports show the number of excluded pages. When every page is excluded, the build fails with a message. In version 1, use `paths` to choose the pages.
+- **Viewport.** A `viewport` input (default `1280x720`) sets one screen size per audit, shown in both reports. To cover desktop and mobile, run the action twice. In version 1, the viewport is always 1280x720.
+- **Color scheme.** A `color-scheme` input (`light` by default, or `dark`) sets one color scheme per audit, shown in both reports. To cover both, run the action twice. In version 1, the color scheme is always light.
+- **Browser language.** A `locale` input (default `en-US`, e.g. `fr-FR`) sets the language announced by the browser, independently of `summary-language`. In version 1, it is always `en-US`.
+- **Page timeout.** A `page-timeout` input sets the time allowed for a page to load, in seconds (default `30`). In version 1, it is always 30 seconds.
+- **Second attempt.** A page is tried once more after a timeout, a 5xx error, a network failure or a browser crash, but not after a 4xx error such as a 404. Both reports mention a page that succeeded on the second attempt. In version 1, a page is tried once.
+- **Large summaries.** When the summary would exceed GitHub's limit of 1 MiB, it lists fewer elements per rule, with "and N more in the JSON report". The totals, the warning, the pages that could not be audited and every rule are kept. In version 1, GitHub does not display a summary that is too large.
+- **axe messages in French.** With `summary-language: fr`, the summary uses axe's French locale, and English for any message that is not translated. In version 1, axe messages are always in English.
+- **Results on the pull request.** An option, off by default, posts the results as a comment on the pull request. An annotation was ruled out: it is meant to point to a line of code, which the audit does not know. In version 1, the results are shown by the check status and the summary of the run.
   - Each audit has one short comment, updated on every push. It contains the totals, the blocking rules and a link to the summary of the run.
   - Without write permission (the default for pull requests from forks), no comment is posted, the logs say so, and the build result does not change.
   - The documentation advises against using `pull_request_target` to get around the fork limit: `start-command` would run the code of the pull request with access to the secrets.
-- **GitHub Marketplace (decision 47).** The action is published on the Marketplace. In version 1, it is used directly from its repository.
+- **GitHub Marketplace.** The action is published on the Marketplace. In version 1, it is used directly from its repository.
 
 ## Open questions
 None.
