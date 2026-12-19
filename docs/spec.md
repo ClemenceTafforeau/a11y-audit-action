@@ -20,7 +20,7 @@ This tool is a GitHub Action that audits a web project against WCAG success crit
 | wcag-version | no | `2.1` | `2.0`, `2.1`, `2.2` | WCAG version to check against. Versions are cumulative: 2.1 includes 2.0. |
 | wcag-level | no | `AA` | `A`, `AA` | WCAG conformance level. Levels are cumulative: AA includes A. |
 | summary-language | no | `en` | `en`, `fr` | Language of the human-readable summary. The messages that come from axe stay in English. |
-| cookies | no | — | `name=value`, one per line | Cookies set before the audit, e.g. to pass an access gate (staging) or to record a cookie consent choice. Pass access cookies from a GitHub secret, never in plain text in the workflow. |
+| cookies | no | — | `name=value`, one per line | Cookies set before the audit, e.g. to pass an access gate (staging) or to record a cookie consent choice. Pass access cookies from a GitHub secret, never in plain text in the workflow. Values shorter than 8 characters are not masked in the reports: use a longer value for an access cookie. |
 | wait-timeout | no | `120` | Seconds | How long to wait for `url` to respond before failing, with or without `start-command`. |
 | artifact-name | no | `a11y-audit` | Artifact name | Name of the artifact that contains the JSON report. Change it when the action runs more than once in the same workflow run. |
 
@@ -96,7 +96,8 @@ This tool is a GitHub Action that audits a web project against WCAG success crit
 - If the process started by `start-command` exits before `url` responds, the build fails immediately and shows the last lines of its output. A command that detaches its server and exits (e.g. `docker compose up -d`) is not supported. Start such a server in an earlier step and leave `start-command` empty.
 - The process started by `start-command` is always stopped at the end of the audit, including when the build fails.
 - With `cookies`, the cookies are sent with every request to the host of `url`, including the sitemap, and never to another host.
-- The values passed in `cookies` never appear in the logs or the reports, including inside HTML extracts and URLs: they are replaced by `***`.
+- The values of 8 characters or more passed in `cookies` never appear in the logs or the reports, including inside HTML extracts and URLs: they are replaced by `***`. Shorter values (e.g. `true`) are not masked, because masking them would make the reports unreadable.
+- When a value passed in `cookies` is shorter than 8 characters, the logs show a warning naming the cookie (never its value) and saying that this value is not masked in the reports.
 
 ### Rules checked
 - By default (`wcag-version: 2.1`, `wcag-level: AA`), the audit runs the rules tagged WCAG 2.0 A, 2.0 AA, 2.1 A and 2.1 AA, plus the rules tagged RGAA that are not WCAG requirements (currently `region`, `skip-link` and `table-duplicate-name`), and no others.
