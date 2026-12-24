@@ -28,3 +28,4 @@ A GitHub Action that audits a web project against WCAG success criteria and grou
 ## Never
 - Weaken a test, or the conformance warning of the report, to make the build pass.
 - Read or commit a secret or a `.env` file.
+- Interpolate `${{ }}` expressions inside a `run:` script: pass inputs and other values to shell steps through `env:`.
