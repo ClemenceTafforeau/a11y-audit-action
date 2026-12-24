@@ -12,7 +12,7 @@ This tool is a GitHub Action that audits a web project against WCAG success crit
 ### Common inputs
 | Input | Required | Default | Allowed values | Purpose |
 |---|---|---|---|---|
-| url | yes | — | URL | Base URL of the site to audit (e.g. `http://localhost:3000`, `https://staging.example.com`). `paths` and `sitemap` are added to it, and its subpath is kept: with `https://x.github.io/project/`, `/about` means `https://x.github.io/project/about`. |
+| url | yes | — | URL | Base URL of the site to audit (e.g. `http://localhost:3000`, `https://staging.example.com`). `paths` and `sitemap` are added to it, and its subpath is kept, with or without a trailing `/`: with `https://x.github.io/project/`, `/about` means `https://x.github.io/project/about`. |
 | paths | no | — | Paths starting with `/`, one per line; query strings are allowed, full URLs are not | Pages to audit. When set, the sitemap is ignored. Use it to audit one representative page per template. |
 | sitemap | no | `/sitemap.xml` | Path | Sitemap (or sitemap index) read when `paths` is empty. |
 | max-pages | no | `50` | Positive integer | Maximum number of page addresses to request, from `paths` or from the sitemap. The first ones are kept, in the order they are listed. |
@@ -55,6 +55,7 @@ This tool is a GitHub Action that audits a web project against WCAG success crit
 - Action outputs, for the next steps of the workflow: the number of violations, the number of blocking violations, the number of pages that could not be audited, and the path of the JSON file on the runner.
 
 ## Acceptance criteria
+In this specification, the host of a URL is its host name, without the port, because cookies ignore the port. The origin of a URL is its scheme, host name and port.
 
 ### Build result
 - With `fail-on: serious`, a page with at least one `serious` or `critical` violation fails the build.
@@ -62,24 +63,28 @@ This tool is a GitHub Action that audits a web project against WCAG success crit
 - With `fail-on: none`, violations never fail the build, whatever their impact.
 - A page that cannot be audited fails the build, whatever the value of `fail-on`, including `none`.
 - An invalid input value (e.g. `fail-on: high`, `max-pages: 0`, a full URL in `paths`) fails the build before any page is audited, with a message naming the input and its allowed values.
-- When the build fails before the audit starts (invalid input, missing sitemap, site that does not respond), the summary shows the error and how to fix it, and no JSON report is produced: no JSON means no audit.
+- When the build fails before the audit starts (invalid input, missing sitemap, site that does not respond, browser that does not start), the summary shows the error and how to fix it, and no JSON report is produced: no JSON means no audit.
+- If Chromium cannot start, the build fails before the audit starts: no page has been audited, and the cause is the environment, not a page.
 
 ### Pages to audit
 - When `paths` is set, only those pages are audited and the sitemap is not read.
 - When `paths` is empty, pages come from the sitemap; a sitemap index is followed to the sitemaps it lists.
 - With `url: https://x.github.io/project/`, the path `/about` is audited at `https://x.github.io/project/about`, and the default sitemap is read at `https://x.github.io/project/sitemap.xml`.
-- A sitemap URL on another host (e.g. a production URL in a staging build) is audited on the host of `url`, with the same path. The subpath of `url` is not added to it.
+- A `url` without a trailing `/` is treated as if it had one: with `url: https://x.github.io/project`, the path `/about` is audited at `https://x.github.io/project/about`.
+- A sitemap URL with another origin than `url` (e.g. a production URL in a staging build) is audited at the origin of `url`, with the same path. The subpath of `url` is not added to it. With `url: http://localhost:4173`, the sitemap URL `http://localhost:4321/about` is audited at `http://localhost:4173/about`.
 - A missing sitemap, or a sitemap with no URL, fails the build with a message suggesting the `paths` input.
 - A sitemap that is not valid XML, or a sitemap index in which one sitemap cannot be read, fails the build before any page is audited, with a message naming the file.
 - A page listed twice is audited once. Two addresses are the same page when their final URLs are identical, ignoring the fragment (`#…`) and keeping the query string. Both reports list the requested addresses that led to it.
-- When there are more addresses than `max-pages`, exactly `max-pages` addresses are requested, the first ones in the order listed, and the others are counted as left out in both reports. Identical addresses are removed before counting; redirected duplicates, non-HTML content and pages that cannot be audited count towards the limit.
+- When there are more addresses than `max-pages`, exactly `max-pages` addresses are requested, the first ones in the order listed, and the others are counted as left out in both reports. Identical addresses are removed before counting, ignoring the fragment, which is never sent to the server: `/a` and `/a#x` are the same address; redirected duplicates, non-HTML content and pages that cannot be audited count towards the limit.
 - A page that returns an HTTP error (4xx or 5xx), does not load within 30 seconds, makes the browser crash, or cannot be fully audited for any other reason is reported as not audited, with the reason, never as clean.
 - A page that fails is not tried again.
 - An address that returns something other than HTML (e.g. a PDF) is skipped and listed separately in both reports, without failing the build.
 - Redirects are followed and the final page is audited. When the final URL differs from the requested one, both reports show the requested and the final URL.
 - A page that redirects to another host cannot be audited.
+- The port is not part of the host: a page at `localhost:3000` that redirects to `localhost:4000` is audited, and the content of an iframe on `localhost:4000` in that page is audited with it.
 - When at least two different addresses are requested, and all of them end up at the same final URL, and that URL is not one of the requested addresses, the build fails, with or without `cookies`. Both reports are still produced, and the reason appears right after the first line of the summary. The message suggests checking the cookies only when `cookies` is set.
 - With `paths` set to `/` and `/fr`, and `/` redirecting to `/fr`, the previous rule does not fail the build: `/fr` is audited once.
+- The rule on a common final URL applies only when every requested address has a final URL, i.e. the server answered it, after redirects. An address that returns something other than HTML has a final URL and counts. When an address has no final URL (e.g. a DNS error), the rule does not apply; that address is reported as not audited, which fails the build.
 
 ### Page conditions
 - Pages are audited in Chromium, one at a time.
@@ -100,8 +105,9 @@ This tool is a GitHub Action that audits a web project against WCAG success crit
 - When a value passed in `cookies` is shorter than 8 characters, the logs show a warning naming the cookie (never its value) and saying that this value is not masked in the reports.
 
 ### Rules checked
-- By default (`wcag-version: 2.1`, `wcag-level: AA`), the audit runs the rules tagged WCAG 2.0 A, 2.0 AA, 2.1 A and 2.1 AA, plus the rules tagged RGAA that are not WCAG requirements (currently `region`, `skip-link` and `table-duplicate-name`), and no others.
-- The rules tagged RGAA that are not WCAG requirements run whatever the values of `wcag-version` and `wcag-level`, and `fail-on` applies to them as to any other rule. Other axe best-practice rules never run.
+- By default (`wcag-version: 2.1`, `wcag-level: AA`), the audit runs the rules tagged WCAG 2.0 A, 2.0 AA, 2.1 A and 2.1 AA, plus the rules tagged RGAA without any WCAG tag (currently `region`, `skip-link` and `table-duplicate-name`), and no others.
+- The rules tagged RGAA without any WCAG tag run whatever the values of `wcag-version` and `wcag-level`, and `fail-on` applies to them as to any other rule. Other axe best-practice rules never run.
+- A rule tagged RGAA that has a WCAG tag follows `wcag-version` and `wcag-level` like any other rule: when its only WCAG tag is level AAA, or a later version than `wcag-version`, it does not run.
 - Rules that axe marks as experimental never run, even when they are tagged WCAG or RGAA (e.g. `focus-order-semantics`, `td-has-header`).
 - With `wcag-version: 2.2` and `wcag-level: AA`, the `target-size` rule runs, although axe disables it by default. The other rules that axe disables by default stay disabled.
 - Results that axe cannot decide ("needs review") are not reported. The action's documentation says so.
@@ -123,11 +129,12 @@ This tool is a GitHub Action that audits a web project against WCAG success crit
 - Pages that could not be audited are listed with their reason; when there are none, the report says so (e.g. "Pages that could not be audited: 0").
 - The number of pages left out because of `max-pages` is shown, including when it is 0.
 - With `summary-language: fr`, every heading, label and the warning are in French. The rule messages that come from axe stay in English.
+- The summary follows `summary-language`, including when it shows an error before the audit. When `summary-language` itself is invalid, the summary is in English.
 - GitHub does not display a summary larger than 1 MiB. In that case, the JSON report is still complete and the build result does not change.
 
 ### Report for scripts and agents
 - The report is valid JSON, and its counts match the human-readable report.
-- The report is always in English, whatever the value of `summary-language`. So are the logs and the error messages.
+- The report is always in English, whatever the value of `summary-language`. So are the logs, including the error messages written to them.
 - The version of the report format is always present.
 - Totals are always present, including when they are 0.
 - Each violation contains its rule, impact, documentation link, RGAA theme, RGAA tests, WCAG success criteria, page, CSS selector, HTML extract and whether it blocks the build. A rule with no RGAA theme or no WCAG criterion has an empty value, not a missing one.
